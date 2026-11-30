@@ -2,13 +2,16 @@ import { useRouter } from "expo-router";
 import { View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
+import { ChristmasGreeting } from "@/components/Christmas";
 import { AppText, Button, LogoOrbit, Screen } from "@/components/ui";
-import { fonts } from "@/lib/theme";
+import { fonts, useTheme } from "@/lib/theme";
 import { useSession } from "@/lib/session";
+import { isXmas } from "@/lib/xmas";
 
 export default function Welcome() {
   const router = useRouter();
   const { session, loading } = useSession();
+  const { theme } = useTheme();
 
   return (
     <Screen scroll={false} contentStyle={{ alignItems: "center", justifyContent: "center" }}>
@@ -19,7 +22,7 @@ export default function Welcome() {
           fontFamily: fonts.display,
           fontSize: 44,
           letterSpacing: 6,
-          color: "#f3f7f6",
+          color: theme.ink,
           marginTop: -20,
         }}
       >
@@ -30,6 +33,11 @@ export default function Welcome() {
           Conquering Through Prayer{"\n"}Ministries International
         </AppText>
       </Animated.View>
+      {isXmas() && (
+        <Animated.View entering={FadeInDown.delay(700).duration(900)} style={{ marginTop: 20 }}>
+          <ChristmasGreeting />
+        </Animated.View>
+      )}
       <Animated.View
         entering={FadeInDown.delay(900).duration(900)}
         style={{ marginTop: 40, width: "100%" }}

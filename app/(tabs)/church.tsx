@@ -1,3 +1,4 @@
+import { isXmas } from "@/lib/xmas";
 import { LinearGradient } from "expo-linear-gradient";
 import { SymbolView } from "expo-symbols";
 import { useMemo, useState } from "react";
@@ -70,7 +71,7 @@ export default function Church() {
 
       <Animated.View entering={FadeInDown.duration(500)}>
         <LinearGradient
-          colors={[theme.teal, "#127a70"]}
+          colors={[theme.teal, isXmas() ? "#d63942" : "#127a70"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={{ borderRadius: 18, padding: 16, gap: 4 }}
@@ -85,7 +86,7 @@ export default function Church() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => runCta(next.service.cta!)}
-                style={{ minHeight: 44, borderRadius: 12, backgroundColor: "#050d1a", paddingHorizontal: 18, justifyContent: "center" }}
+                style={{ minHeight: 44, borderRadius: 12, backgroundColor: isXmas() ? "#07170f" : "#050d1a", paddingHorizontal: 18, justifyContent: "center" }}
               >
                 <AppText variant="bodyStrong" style={{ color: "#ffffff" }}>{next.service.cta.label}</AppText>
               </Pressable>
@@ -123,7 +124,7 @@ export default function Church() {
                   <AppText variant="small" color="muted">{s.time}</AppText>
                 </View>
                 {!!badge && (
-                  <View style={{ borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: s.online ? "rgba(29,156,144,0.18)" : "rgba(217,169,78,0.18)" }}>
+                  <View style={{ borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: s.online ? (isXmas() ? "rgba(232,99,106,0.18)" : "rgba(29,156,144,0.18)") : "rgba(217,169,78,0.18)" }}>
                     <AppText variant="small" color={s.online ? "tealText" : "goldText"} style={{ fontWeight: "700", fontSize: 11 }}>{badge}</AppText>
                   </View>
                 )}
@@ -184,7 +185,7 @@ export default function Church() {
             onPress={() => open(c.url)}
             style={{ minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: i < contacts.length - 1 ? 1 : 0, borderBottomColor: theme.line }}
           >
-            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "rgba(29,156,144,0.18)", alignItems: "center", justifyContent: "center" }}>
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: (isXmas() ? "rgba(232,99,106,0.18)" : "rgba(29,156,144,0.18)"), alignItems: "center", justifyContent: "center" }}>
               <Sym ios={c.ios} android={c.android} color={theme.tealText} size={20} />
             </View>
             <View style={{ flex: 1 }}>

@@ -28,8 +28,10 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ChristmasOverlay } from "@/components/Christmas";
 import { useInbox } from "@/lib/inbox";
 import { fonts, useTheme, type Palette } from "@/lib/theme";
+import { isXmas } from "@/lib/xmas";
 
 export const LOGO = require("../assets/images/logo.png");
 
@@ -386,6 +388,7 @@ export function Screen({
       ) : (
         <View style={[{ flex: 1 }, pad, contentStyle]}>{children}</View>
       )}
+      {isXmas() && <ChristmasOverlay top={insets.top} />}
       {toggle && <ThemeToggle style={{ position: "absolute", top: insets.top + 6, right: 12 }} />}
       {bell && <InboxBell style={{ position: "absolute", top: insets.top + 6, right: 64 }} />}
     </View>
@@ -462,9 +465,9 @@ export function LogoOrbit({ size = 120 }: { size?: number }) {
   const logoStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
   return (
     <View style={{ width: box, height: box, alignItems: "center", justifyContent: "center" }}>
-      <Ring size={size * 1.55} duration={9000} color="rgba(29,156,144,0.7)" dot={theme.teal} />
+      <Ring size={size * 1.55} duration={9000} color={isXmas() ? "rgba(232,99,106,0.7)" : "rgba(29,156,144,0.7)"} dot={theme.teal} />
       <Ring size={size * 2} duration={16000} reverse dashed color="rgba(217,169,78,0.55)" dot={theme.gold} />
-      <Ring size={size * 2.5} duration={28000} color="rgba(130,150,170,0.3)" dot={theme.ink} />
+      <Ring size={size * 2.5} duration={28000} color={isXmas() ? "rgba(120,190,140,0.35)" : "rgba(130,150,170,0.3)"} dot={theme.ink} />
       <Animated.View style={logoStyle}>
         <Image
           source={LOGO}

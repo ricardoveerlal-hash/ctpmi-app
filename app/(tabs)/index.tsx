@@ -1,3 +1,5 @@
+import { ChristmasGreeting } from "@/components/Christmas";
+import { isXmas } from "@/lib/xmas";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -45,6 +47,7 @@ export default function Today() {
           </AppText>
         </View>
       </View>
+      {isXmas() && <ChristmasGreeting />}
 
       <Card style={{ backgroundColor: theme.teal, borderColor: theme.teal, gap: 10 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>

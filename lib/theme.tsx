@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { isXmas } from "@/lib/xmas";
+
 // Brand tokens from the CTPMI website (navy / teal / gold, Bricolage + Inter).
 export interface Palette {
   bg0: string; // gradient top
@@ -70,6 +72,40 @@ export const lightPalette: Palette = {
   star: "#7f9bb5",
 };
 
+// Christmas colours. `teal` is the accent slot, so it turns red for the season.
+export const xmasDarkPalette: Palette = {
+  ...darkPalette,
+  bg0: "#123022",
+  bg: "#07170f",
+  bg2: "#030b07",
+  card: "rgba(18,48,34,0.9)",
+  line: "#2b5c40",
+  surface: "#18402c",
+  muted: "#b8cbbd",
+  teal: "#e8636a",
+  tealText: "#f08a90",
+  goldText: "#f2d58a",
+  red: "#d63942",
+  onAccent: "#07170f",
+  tabBar: "rgba(10,32,22,0.97)",
+};
+
+export const xmasLightPalette: Palette = {
+  ...lightPalette,
+  bg: "#f4f8f3",
+  bg2: "#e3efe4",
+  line: "#c5d9c8",
+  surface: "#e6f0e6",
+  ink: "#10291b",
+  muted: "#4d6656",
+  teal: "#e8636a",
+  tealText: "#a11d27",
+  red: "#b3262e",
+  redText: "#8f1c25",
+  onAccent: "#07170f",
+  star: "#8fb59a",
+};
+
 export const fonts = {
   display: "BricolageGrotesque_700Bold",
   displaySemi: "BricolageGrotesque_600SemiBold",
@@ -114,7 +150,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ThemeValue>(
     () => ({
-      theme: mode === "dark" ? darkPalette : lightPalette,
+      theme: isXmas()
+        ? mode === "dark" ? xmasDarkPalette : xmasLightPalette
+        : mode === "dark" ? darkPalette : lightPalette,
       mode,
       isDark: mode === "dark",
       setMode,

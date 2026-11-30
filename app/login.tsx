@@ -2,11 +2,13 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
+import { ChristmasGreeting } from "@/components/Christmas";
 import { Field } from "@/components/form";
 import { AppText, Button, Screen } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { normalizeSaMobile } from "@/lib/validatePhone";
+import { isXmas } from "@/lib/xmas";
 
 export default function Login() {
   const router = useRouter();
@@ -47,6 +49,7 @@ export default function Login() {
 
   return (
     <Screen>
+      {isXmas() && <ChristmasGreeting />}
       <AppText variant="title">Welcome back</AppText>
       <AppText color="muted">
         Log in with the cell number you registered on WhatsApp or ctpmi.online.
