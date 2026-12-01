@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
@@ -72,34 +72,47 @@ function Flake({ f, width, height }: { f: (typeof FLAKES)[number]; width: number
   );
 }
 
-function Sleigh({ top, width }: { top: number; width: number }) {
+const VERSE =
+  "⭐🎄 “Today in the town of David a Savior has been born to you; he is the Messiah, the Lord.” — Luke 2:11 ✨👑🕊️🎁";
+
+// Scrolls right to left at a steady reading speed.
+function VerseBanner({ top, width }: { top: number; width: number }) {
+  const [textWidth, setTextWidth] = useState(0);
   const p = useSharedValue(0);
   useEffect(() => {
-    p.value = withDelay(
-      1500,
-      withRepeat(
-        withSequence(
-          withTiming(1, { duration: 8000, easing: Easing.linear }),
-          withDelay(9000, withTiming(0, { duration: 0 }))
-        ),
-        -1
-      )
+    if (!textWidth) return;
+    p.value = 0;
+    p.value = withRepeat(
+      withTiming(1, { duration: ((width + textWidth) / 55) * 1000, easing: Easing.linear }),
+      -1
     );
-  }, [p]);
+  }, [p, textWidth, width]);
   const style = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: width - p.value * (width + 140) },
-      { translateY: Math.sin(p.value * Math.PI * 6) * 5 },
-    ],
+    opacity: textWidth ? 1 : 0,
+    transform: [{ translateX: width - p.value * (width + textWidth) }],
   }));
   return (
-    <Animated.View style={[{ position: "absolute", top, left: 0 }, style]}>
-      <Text style={{ fontSize: 22 }}>🦌🦌🛷🎅</Text>
+    <Animated.View style={[{ position: "absolute", top, left: 0, width: 1600, flexDirection: "row" }, style]}>
+      <View
+        onLayout={(e) => setTextWidth(e.nativeEvent.layout.width)}
+        style={{
+          paddingVertical: 6,
+          paddingHorizontal: 14,
+          borderRadius: 999,
+          borderWidth: 1,
+          borderColor: "rgba(242,213,138,0.55)",
+          backgroundColor: "rgba(7,23,15,0.9)",
+        }}
+      >
+        <Text numberOfLines={1} style={{ color: "#f2d58a", fontSize: 14 }}>
+          {VERSE}
+        </Text>
+      </View>
     </Animated.View>
   );
 }
 
-/** Twinkling lights, falling snow and a passing sleigh. Never blocks touches. */
+/** Twinkling lights, falling snow and a scrolling verse. Never blocks touches. */
 export function ChristmasOverlay({ top }: { top: number }) {
   const { width, height } = useWindowDimensions();
   const still = useReducedMotion();
@@ -122,7 +135,7 @@ export function ChristmasOverlay({ top }: { top: number }) {
           {FLAKES.map((f, i) => (
             <Flake key={i} f={f} width={width} height={height} />
           ))}
-          <Sleigh top={top + 16} width={width} />
+          <VerseBanner top={top + 16} width={width} />
         </>
       )}
     </View>
