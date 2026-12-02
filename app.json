@@ -38,9 +38,14 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "CTPMI uses your your location (about 100 m) while the app is open so church leadership can see which suburb members log in from. It is never tracked in the background."
+          "locationWhenInUsePermission": "CTPMI uses your approximate location (about 100 m) while the app is open so church leadership can see which suburb members log in from.",
+          "locationAlwaysAndWhenInUsePermission": "CTPMI uses your location, including in the background, only while you turn on Share live location for transport coordination. You can stop this at any time in Profile.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
+      "expo-task-manager",
       [
         "expo-image-picker",
         {

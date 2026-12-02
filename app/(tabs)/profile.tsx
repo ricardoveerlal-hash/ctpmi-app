@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Linking, Pressable, Switch, View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
-import { AppText, Button, Card, ErrorBlock, LoadingBlock, Screen, useAsync } from "@/components/ui";
+import { AppText, Button, Card, Chip, ErrorBlock, LoadingBlock, Screen, useAsync } from "@/components/ui";
 import { api } from "@/lib/api";
 import { checkAndFetchUpdate, restartApp, runningVersionLabel } from "@/lib/appUpdate";
 import { pickAndUploadAvatar } from "@/lib/avatar";
@@ -14,6 +14,7 @@ import {
   requestLocationPermission,
   type LocationPermission,
 } from "@/lib/location";
+import { isLiveShareActive, LIVE_SHARE_DURATIONS, startLiveShare, stopLiveShare } from "@/lib/liveLocation";
 import {
   getPushStatus,
   openSystemSettings,
@@ -66,6 +67,10 @@ export default function Profile() {
   const [locChoice, setLocChoice] = useState<"yes" | "no" | null>(null);
   const [checking, setChecking] = useState(false);
   const [updateMsg, setUpdateMsg] = useState("");
+  const [liveUntil, setLiveUntil] = useState<number | null>(null);
+  const [liveBusy, setLiveBusy] = useState(false);
+  const [livePickingMinutes, setLivePickingMinutes] = useState(false);
+  const [liveMsg, setLiveMsg] = useState("");
 
   async function checkForUpdate() {
     if (checking) return;
@@ -92,6 +97,8 @@ export default function Profile() {
     setPush(await getPushStatus());
     setLocPerm(await getLocationPermission());
     setLocChoice(await getLocationChoice());
+    const live = await isLiveShareActive();
+    setLiveUntil(live.active ? live.until : null);
   }, []);
   useEffect(() => {
     loadPrefs();
@@ -142,6 +149,54 @@ export default function Profile() {
     setLocPerm(perm);
     if (perm === "granted") await checkInLocation(waId, { force: true });
     else if (perm === "denied") openSystemSettings();
+  }
+
+  async function pickLiveDuration(minutes: number) {
+    if (liveBusy || !waId) return;
+    setLivePickingMinutes(false);
+    setLiveBusy(true);
+    setLiveMsg("Starting...");
+    const res = await startLiveShare(waId, minutes);
+    setLiveBusy(false);
+    if (!res.ok) {
+      setLiveMsg("");
+      if (res.reason === "denied") {
+        Alert.alert(
+          "Location permission needed",
+          "To share your live location, CTPMI needs location access. Enable it in system settings.",
+          [
+            { text: "Cancel", style: "cancel" },
+            { text: "Open settings", onPress: openSystemSettings },
+          ]
+        );
+      } else {
+        Alert.alert("Couldn't start sharing", "Please check your connection and try again.");
+      }
+      return;
+    }
+    setLiveUntil(res.until);
+    setLiveMsg(
+      res.foregroundOnly
+        ? "Sharing started, but only while the app is open — background access wasn't granted."
+        : ""
+    );
+  }
+
+  async function onToggleLive(on: boolean) {
+    if (!on) {
+      setLiveBusy(true);
+      await stopLiveShare(waId);
+      setLiveBusy(false);
+      setLiveUntil(null);
+      setLiveMsg("");
+      return;
+    }
+    setLivePickingMinutes(true);
+  }
+
+  function liveUntilLabel(): string {
+    if (!liveUntil) return "";
+    return new Date(liveUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
 
   function deleteAccount() {
@@ -232,6 +287,39 @@ export default function Profile() {
             thumbColor="#ffffff"
           />
         </View>
+      </Card>
+
+      <Card style={{ gap: 12 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyStrong">Share live location</AppText>
+            <AppText variant="small" color="muted">
+              {liveUntil
+                ? `Sharing until ${liveUntilLabel()}. Tracks in the background for transport coordination.`
+                : "Turn on for a set time when you need the church to coordinate a lift or pickup. You choose how long, and can stop anytime."}
+            </AppText>
+          </View>
+          <Switch
+            accessibilityLabel="Share live location"
+            value={!!liveUntil}
+            disabled={liveBusy}
+            onValueChange={onToggleLive}
+            trackColor={{ true: theme.teal, false: theme.line }}
+            thumbColor="#ffffff"
+          />
+        </View>
+        {livePickingMinutes && (
+          <View style={{ gap: 8 }}>
+            <AppText variant="small" color="muted">Share for how long?</AppText>
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+              {LIVE_SHARE_DURATIONS.map((m) => (
+                <Chip key={m} label={m < 120 ? `${m} min` : `${m / 60} hr`} onPress={() => pickLiveDuration(m)} />
+              ))}
+              <Chip label="Cancel" onPress={() => setLivePickingMinutes(false)} />
+            </View>
+          </View>
+        )}
+        {!!liveMsg && <AppText variant="small" color="muted">{liveMsg}</AppText>}
       </Card>
 
       <Card style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>

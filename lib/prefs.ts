@@ -7,6 +7,9 @@ const K = {
   locationLastAt: "ctpmi_location_last_at",
   locationLastPos: "ctpmi_location_last_pos", // "lat,lng" of the last logged check-in
   presenceNotice: "ctpmi_presence_notice",
+  liveShareId: "ctpmi_live_share_id",
+  liveShareUntil: "ctpmi_live_share_until", // epoch ms the current live share expires at
+  liveShareWaId: "ctpmi_live_share_wa_id", // background task has no React context, so this is read from storage
 } as const;
 
 export type LocationChoice = "yes" | "no" | null;
@@ -49,4 +52,30 @@ export async function getPresenceNoticeShown(): Promise<boolean> {
 }
 export async function setPresenceNoticeShown(): Promise<void> {
   await AsyncStorage.setItem(K.presenceNotice, "1").catch(() => {});
+}
+
+// Live location share: a member-initiated, time-boxed share for transport
+// coordination. Separate from the always-foreground suburb check-in above.
+export async function getLiveShare(): Promise<{ id: string; until: number; waId: string } | null> {
+  const [id, until, waId] = await Promise.all([
+    AsyncStorage.getItem(K.liveShareId).catch(() => null),
+    AsyncStorage.getItem(K.liveShareUntil).catch(() => null),
+    AsyncStorage.getItem(K.liveShareWaId).catch(() => null),
+  ]);
+  const untilMs = until ? Number(until) || 0 : 0;
+  return id && untilMs && waId ? { id, until: untilMs, waId } : null;
+}
+export async function setLiveShare(id: string, until: number, waId: string): Promise<void> {
+  await Promise.all([
+    AsyncStorage.setItem(K.liveShareId, id).catch(() => {}),
+    AsyncStorage.setItem(K.liveShareUntil, String(until)).catch(() => {}),
+    AsyncStorage.setItem(K.liveShareWaId, waId).catch(() => {}),
+  ]);
+}
+export async function clearLiveShare(): Promise<void> {
+  await Promise.all([
+    AsyncStorage.removeItem(K.liveShareId).catch(() => {}),
+    AsyncStorage.removeItem(K.liveShareUntil).catch(() => {}),
+    AsyncStorage.removeItem(K.liveShareWaId).catch(() => {}),
+  ]);
 }

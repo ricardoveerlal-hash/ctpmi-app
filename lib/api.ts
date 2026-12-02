@@ -205,6 +205,25 @@ export interface LoginLocationPayload {
   capturedAt: string; // ISO 8601
 }
 
+// Opt-in, time-boxed live location share for transport coordination (see
+// lib/liveLocation.ts). Separate from the always-foreground suburb check-in.
+export interface LiveShareStartPayload {
+  wa_id: string;
+  minutes: number; // how long the member chose to share for
+}
+export interface LiveShareStartResponse {
+  success: boolean;
+  shareId: string;
+  expiresAt: string; // ISO 8601
+}
+export interface LiveSharePingPayload {
+  wa_id: string;
+  shareId: string;
+  latitude: number;
+  longitude: number;
+  capturedAt: string; // ISO 8601
+}
+
 export interface SeasonWinner {
   monthKey: string;
   monthLabel: string;
@@ -310,6 +329,12 @@ export const api = {
     postJson<{ success: boolean }>("web/presence", payload),
   logLoginLocation: (payload: LoginLocationPayload) =>
     postJson<{ success: boolean }>("web/login-location", payload),
+  startLiveShare: (payload: LiveShareStartPayload) =>
+    postJson<LiveShareStartResponse>("web/live-share/start", payload),
+  stopLiveShare: (payload: { wa_id: string; shareId: string }) =>
+    postJson<{ success: boolean }>("web/live-share/stop", payload),
+  sendLiveSharePing: (payload: LiveSharePingPayload) =>
+    postJson<{ success: boolean; stopped?: boolean }>("web/live-share/ping", payload),
   uploadAvatar: (waId: string, imageBase64: string) =>
     postJson<AvatarUploadResponse>("web/profile/avatar", {
       wa_id: waId,
