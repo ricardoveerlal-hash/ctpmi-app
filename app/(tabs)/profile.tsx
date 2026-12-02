@@ -14,7 +14,13 @@ import {
   requestLocationPermission,
   type LocationPermission,
 } from "@/lib/location";
-import { isLiveShareActive, LIVE_SHARE_DURATIONS, startLiveShare, stopLiveShare } from "@/lib/liveLocation";
+import {
+  isLiveShareActive,
+  LIVE_SHARE_DURATIONS,
+  LIVE_SHARE_UNTIL_OFF,
+  startLiveShare,
+  stopLiveShare,
+} from "@/lib/liveLocation";
 import {
   getPushStatus,
   openSystemSettings,
@@ -313,7 +319,11 @@ export default function Profile() {
             <AppText variant="small" color="muted">Share for how long?</AppText>
             <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
               {LIVE_SHARE_DURATIONS.map((m) => (
-                <Chip key={m} label={m < 120 ? `${m} min` : `${m / 60} hr`} onPress={() => pickLiveDuration(m)} />
+                <Chip
+                  key={m}
+                  label={m === LIVE_SHARE_UNTIL_OFF ? "Until I turn off" : m < 120 ? `${m} min` : `${m / 60} hr`}
+                  onPress={() => pickLiveDuration(m)}
+                />
               ))}
               <Chip label="Cancel" onPress={() => setLivePickingMinutes(false)} />
             </View>

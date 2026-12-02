@@ -10,7 +10,11 @@ const TASK_NAME = "ctpmi-live-location-task";
 
 export type LiveSharePermission = "granted" | "foreground-only" | "denied" | "unsupported";
 
-export const LIVE_SHARE_DURATIONS = [60, 120, 240] as const; // minutes a member can choose
+// Minutes a member can choose. 1440 ("until I turn off") is a 24h safety cap,
+// not truly unlimited — background tracking auto-stops after a day even if a
+// member forgets about it, rather than running indefinitely unattended.
+export const LIVE_SHARE_DURATIONS = [60, 120, 240, 1440] as const;
+export const LIVE_SHARE_UNTIL_OFF = 1440;
 
 async function stopLocationTask(): Promise<void> {
   try {
