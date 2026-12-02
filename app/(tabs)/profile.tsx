@@ -202,7 +202,17 @@ export default function Profile() {
 
   function liveUntilLabel(): string {
     if (!liveUntil) return "";
-    return new Date(liveUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const until = new Date(liveUntil);
+    const time = until.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const now = new Date();
+    const sameDay =
+      until.getFullYear() === now.getFullYear() &&
+      until.getMonth() === now.getMonth() &&
+      until.getDate() === now.getDate();
+    // The longest option (24h) always lands on the next calendar day, but the
+    // clock time alone can look misleadingly close (e.g. "13:25" a minute
+    // after starting). Spell out "tomorrow" so it reads unambiguously.
+    return sameDay ? time : `tomorrow ${time}`;
   }
 
   function deleteAccount() {
