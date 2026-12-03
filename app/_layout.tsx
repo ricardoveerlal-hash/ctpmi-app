@@ -13,7 +13,8 @@ import { Linking } from "react-native";
 import "react-native-reanimated";
 
 import { InboxProvider } from "@/lib/inbox";
-import "@/lib/liveLocation"; // registers the background live-share task, so it can resume after the OS relaunches the app
+// Importing this also registers the background live-share task.
+import { isLiveShareActive } from "@/lib/liveLocation";
 import "@/lib/notifications"; // installs the foreground notification handler
 import { SessionProvider } from "@/lib/session";
 import { ThemeProvider, useTheme } from "@/lib/theme";
@@ -34,6 +35,11 @@ export default function RootLayout() {
   useEffect(() => {
     if (loaded || error) SplashScreen.hideAsync();
   }, [loaded, error]);
+
+  // Restarts tracking if a live share is on but the OS task stopped.
+  useEffect(() => {
+    isLiveShareActive().catch(() => {});
+  }, []);
 
   if (!loaded && !error) return null;
 

@@ -16,6 +16,7 @@ import {
 } from "@/lib/location";
 import {
   isLiveShareActive,
+  isOpenEndedShare,
   LIVE_SHARE_DURATIONS,
   LIVE_SHARE_UNTIL_OFF,
   startLiveShare,
@@ -114,6 +115,8 @@ export default function Profile() {
   const birthday = p?.birthDay && p?.birthMonth ? `${p.birthDay} ${MONTHS[p.birthMonth - 1]}` : null;
 
   async function signOut() {
+    // An open-ended share must not keep tracking after the member signs out.
+    await stopLiveShare(waId).catch(() => {});
     await clearSession();
     router.replace("/");
   }
@@ -209,9 +212,7 @@ export default function Profile() {
       until.getFullYear() === now.getFullYear() &&
       until.getMonth() === now.getMonth() &&
       until.getDate() === now.getDate();
-    // The longest option (24h) always lands on the next calendar day, but the
-    // clock time alone can look misleadingly close (e.g. "13:25" a minute
-    // after starting). Spell out "tomorrow" so it reads unambiguously.
+    // A timed share can run past midnight: say "tomorrow" so it is unambiguous.
     return sameDay ? time : `tomorrow ${time}`;
   }
 
@@ -311,8 +312,8 @@ export default function Profile() {
             <AppText variant="bodyStrong">Share live location</AppText>
             <AppText variant="small" color="muted">
               {liveUntil
-                ? `Sharing until ${liveUntilLabel()}. Tracks in the background for transport coordination.`
-                : "Turn on for a set time when you need the church to coordinate a lift or pickup. You choose how long, and can stop anytime."}
+                ? `${isOpenEndedShare(liveUntil) ? "Sharing until you turn it off" : `Sharing until ${liveUntilLabel()}`}. Tracks in the background for transport coordination.`
+                : "Turn on when you need the church to coordinate a lift or pickup. You choose how long, and can stop anytime."}
             </AppText>
           </View>
           <Switch

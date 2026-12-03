@@ -10,11 +10,14 @@ const TASK_NAME = "ctpmi-live-location-task";
 
 export type LiveSharePermission = "granted" | "foreground-only" | "denied" | "unsupported";
 
-// Minutes a member can choose. 1440 ("until I turn off") is a 24h safety cap,
-// not truly unlimited — background tracking auto-stops after a day even if a
-// member forgets about it, rather than running indefinitely unattended.
-export const LIVE_SHARE_DURATIONS = [60, 120, 240, 1440] as const;
-export const LIVE_SHARE_UNTIL_OFF = 1440;
+// Minutes a member can choose. 0 means "until I turn off": the share has no
+// time limit (the server returns an expiry years away).
+export const LIVE_SHARE_UNTIL_OFF = 0;
+export const LIVE_SHARE_DURATIONS = [60, 120, 240, LIVE_SHARE_UNTIL_OFF] as const;
+
+export function isOpenEndedShare(until: number): boolean {
+  return until - Date.now() > 365 * 24 * 60 * 60 * 1000;
+}
 
 async function stopLocationTask(): Promise<void> {
   try {
@@ -62,6 +65,20 @@ TaskManager.defineTask(TASK_NAME, async ({ data, error }) => {
   }
 });
 
+async function startLocationTask(): Promise<void> {
+  await Location.startLocationUpdatesAsync(TASK_NAME, {
+    accuracy: Location.Accuracy.Balanced,
+    timeInterval: 60 * 1000,
+    distanceInterval: 50,
+    foregroundService: {
+      notificationTitle: "CTPMI",
+      notificationBody: "Sharing your live location with the church for transport coordination",
+    },
+    pausesUpdatesAutomatically: false,
+    showsBackgroundLocationIndicator: true,
+  });
+}
+
 export async function getLiveSharePermission(): Promise<LiveSharePermission> {
   if (!supported) return "unsupported";
   try {
@@ -93,11 +110,17 @@ export async function isLiveShareActive(): Promise<{ active: boolean; until: num
     await stopLiveShare(share.waId);
     return { active: false, until: null };
   }
+  // A reboot or force-stop ends the OS task while the share is still on.
+  try {
+    if (supported && !(await Location.hasStartedLocationUpdatesAsync(TASK_NAME))) await startLocationTask();
+  } catch {
+    // Permission was removed or the OS refused; try again on the next open.
+  }
   return { active: true, until: share.until };
 }
 
 /**
- * Starts a member-chosen, time-boxed live location share for transport
+ * Starts a member-chosen, live location share for transport
  * coordination. Degrades to foreground-only tracking (stops the moment the
  * app is backgrounded) if background permission isn't granted.
  */
@@ -110,21 +133,11 @@ export async function startLiveShare(
   if (perm === "denied" || perm === "unsupported") return { ok: false, reason: perm };
 
   const res = await api.startLiveShare({ wa_id: waId, minutes });
-  const until = Date.parse(res.expiresAt) || Date.now() + minutes * 60 * 1000;
+  const until = Date.parse(res.expiresAt) || Date.now() + (minutes || 60) * 60 * 1000;
   await setLiveShare(res.shareId, until, waId);
 
   await stopLocationTask();
-  await Location.startLocationUpdatesAsync(TASK_NAME, {
-    accuracy: Location.Accuracy.Balanced,
-    timeInterval: 60 * 1000,
-    distanceInterval: 50,
-    foregroundService: {
-      notificationTitle: "CTPMI",
-      notificationBody: "Sharing your live location with the church for transport coordination",
-    },
-    pausesUpdatesAutomatically: false,
-    showsBackgroundLocationIndicator: true,
-  });
+  await startLocationTask();
 
   return { ok: true, until, foregroundOnly: perm === "foreground-only" };
 }
